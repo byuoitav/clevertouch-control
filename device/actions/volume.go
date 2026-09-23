@@ -3,6 +3,7 @@ package actions
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"strconv"
 )
 
@@ -110,13 +111,16 @@ func GetMute(address string) (Mute, error) {
 	} else if bytes.Equal(resp, unmute) {
 		output.Muted = false
 	} else {
-		return Mute{}, err
+		return Mute{}, fmt.Errorf("unknown mute response %q", resp)
 	}
 
 	return output, nil
 }
 
 func SetVolume(ctx context.Context, address string, volume int) error {
+	if volume < 0 || volume > 100 {
+		return fmt.Errorf("volume must be between 0 and 100")
+	}
 	//38 3A 30 31 53 38 30 30 30 0d = 000%
 	vol := strconv.Itoa(volume)
 	if len(vol) == 1 {
@@ -148,7 +152,10 @@ func GetVolume(address string) (Volume, error) {
 		return Volume{}, err
 	}
 	vol := volCodesReverse[resp[5]] + volCodesReverse[resp[6]] + volCodesReverse[resp[7]]
-	output.Volume, _ = strconv.Atoi(vol)
+	output.Volume, err = strconv.Atoi(vol)
+	if err != nil || len(vol) != 3 || output.Volume > 100 {
+		return Volume{}, fmt.Errorf("invalid volume response %q", resp)
+	}
 
 	return output, nil
 }
