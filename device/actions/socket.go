@@ -2,98 +2,42 @@ package actions
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"net"
-
 	"time"
 )
 
-// Creating Connection
-func createConnection(address string, port string) (*net.TCPConn, error) {
-	radder, err := net.ResolveTCPAddr("tcp", address+":"+port)
-	if err != nil {
-		err = fmt.Errorf("error resolving address : %s", err.Error())
-		return nil, err
-	}
-
-	conn, err := net.DialTCP("tcp", nil, radder)
-	if err != nil {
-		err = fmt.Errorf("error dialing address : %s", err.Error())
-		return nil, err
-	}
-
-	return conn, nil
-}
-
-// SendCommand opens a connection with <addr> and sends the <command> to the via, returning the response from the via, or an error if one occured.
-func sendCommand(address string, cmd []byte) ([]byte, error) {
-	port := "4999"
-
-	// get the connection
-	fmt.Printf("Opening telnet connection with %s\n", address)
-	conn, err := createConnection(address, port)
+// exchange performs one bounded transaction through the TCP-to-RS-232 adapter.
+func exchange(address string, cmd []byte) ([]byte, error) {
+	conn, err := net.DialTimeout("tcp", net.JoinHostPort(address, "4999"), 3*time.Second)
 	if err != nil {
 		return nil, err
 	}
 	defer conn.Close()
-
-	//bufClear := []byte{0x0D}
-
-	timeoutDuration := 3 * time.Second
-
-	// Set Read Connection Duration
-	conn.SetReadDeadline(time.Now().Add(timeoutDuration))
-
-	// write command
-	if len(cmd) > 0 {
-		//firstCmd := append(bufClear, cmd...)
-		//fcmd := append(firstCmd, bufClear...)
-		//_, err = conn.Write(fcmd)
-		_, err = conn.Write(cmd)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	reader := bufio.NewReader(conn)
-	resp, err := reader.ReadBytes('\r')
-	if err != nil {
-		err = fmt.Errorf("error reading from system: %s", err.Error())
-		//fmt.Printf(err.Error())
+	if err := conn.SetDeadline(time.Now().Add(3 * time.Second)); err != nil {
 		return nil, err
 	}
-
-	fmt.Printf("Response from device: %x\n", resp)
-
-	return resp, nil
+	if _, err := conn.Write(cmd); err != nil {
+		return nil, err
+	}
+	resp, err := bufio.NewReader(conn).ReadBytes('\r')
+	if err != nil {
+		return nil, fmt.Errorf("reading display response: %w", err)
+	}
+	return validateResponse(cmd, resp)
 }
 
-// SendCommand opens a connection with <addr> and sends the <command> to the via, returning the response from the via, or an error if one occured.
-// func sendOneWayCommand(address string, cmd []byte) ([]byte, error) {
-// 	port := "4999"
-
-// 	// get the connection
-// 	fmt.Printf("Opening telnet connection with %s\n", address)
-// 	conn, err := createConnection(address, port)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	defer conn.Close()
-
-// 	timeoutDuration := 3 * time.Second
-
-// 	// Set Read Connection Duration
-// 	conn.SetReadDeadline(time.Now().Add(timeoutDuration))
-
-// 	// write command
-// 	if len(cmd) > 0 {
-// 		_, err = conn.Write(cmd)
-// 		if err != nil {
-// 			return nil, err
-// 		}
-// 	}
-
-// 	fmt.Printf("One way command sent: %s\n", cmd)
-
-// 	return nil, nil
-// }
+func validateResponse(cmd, resp []byte) ([]byte, error) {
+	if bytes.Equal(resp, []byte("401-\r")) {
+		return nil, fmt.Errorf("display rejected command %q", cmd)
+	}
+	if cmd[3] == 'S' {
+		if !bytes.Equal(resp, []byte("401+\r")) {
+			return nil, fmt.Errorf("unexpected set response %q", resp)
+		}
+	} else if len(resp) != 9 || !bytes.Equal(resp[:4], []byte(":01r")) || resp[4] != cmd[4] || resp[8] != '\r' {
+		return nil, fmt.Errorf("unexpected status response %q", resp)
+	}
+	return resp, nil
+}

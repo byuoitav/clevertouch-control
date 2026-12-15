@@ -41,8 +41,6 @@ type Input struct {
 	Input string `json:"input,omitempty"`
 }
 
-var CurrentInput = "hdmi1"
-
 // GetInput returns the input being shown on the display
 func GetInput(address string) (Input, error) {
 	var output Input
@@ -56,31 +54,22 @@ func GetInput(address string) (Input, error) {
 	switch {
 	case bytes.Contains(resp, []byte{0x3A, 0x30, 0x31, 0x72, 0x3A, 0x30, 0x30, 0x31, 0x0D}):
 		output.Input = "hdmi1"
-		CurrentInput = "hdmi1"
 	case bytes.Contains(resp, []byte{0x3A, 0x30, 0x31, 0x72, 0x3A, 0x30, 0x30, 0x32, 0x0D}):
 		output.Input = "hdmi2"
-		CurrentInput = "hdmi2"
 	case bytes.Contains(resp, []byte{0x3A, 0x30, 0x31, 0x72, 0x3A, 0x30, 0x32, 0x31, 0x0D}):
 		output.Input = "hdmi3"
-		CurrentInput = "hdmi3"
 	case bytes.Contains(resp, []byte{0x3A, 0x30, 0x31, 0x72, 0x3A, 0x30, 0x32, 0x32, 0x0D}):
 		output.Input = "hdmi4"
-		CurrentInput = "hdmi4"
 	case bytes.Contains(resp, []byte{0x3A, 0x30, 0x31, 0x72, 0x3A, 0x30, 0x35, 0x31, 0x0D}):
 		output.Input = "tv"
-		CurrentInput = "tv"
 	case bytes.Contains(resp, []byte{0x3A, 0x30, 0x31, 0x72, 0x3A, 0x30, 0x30, 0x37, 0x0D}):
 		output.Input = "dp"
-		CurrentInput = "dp"
 	case bytes.Contains(resp, []byte{0x3A, 0x30, 0x31, 0x72, 0x3A, 0x31, 0x30, 0x31, 0x0D}):
 		output.Input = "android"
-		CurrentInput = "android"
 	case bytes.Contains(resp, []byte{0x3A, 0x30, 0x31, 0x72, 0x3A, 0x31, 0x30, 0x34, 0x0D}):
 		output.Input = "type-c1"
-		CurrentInput = "type-c1"
 	case bytes.Contains(resp, []byte{0x3A, 0x30, 0x31, 0x72, 0x3A, 0x31, 0x30, 0x35, 0x0D}):
 		output.Input = "type-c2"
-		CurrentInput = "type-c2"
 	default:
 		return output, errors.New("unknown input")
 	}
@@ -90,8 +79,6 @@ func GetInput(address string) (Input, error) {
 // SetInput sets the input on the display
 func SetInput(ctx context.Context, address string, input string) error {
 	var payload []byte
-
-	CurrentInput = input
 	switch input {
 	case "tv":
 		// 3A 3A 30 31 53 3A 30 35 31 0d = TV

@@ -45,8 +45,8 @@ build: deps
 	@cd cmd/ && env CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ../dist/$(NAME)-linux-amd64
 
 	@echo
-	@echo Building for linux-arm...
-	@cd cmd/ && env CGO_ENABLED=0 GOOS=linux GOARCH=arm go build -o ../dist/$(NAME)-linux-arm
+	@echo Building for linux-arm64...
+	@cd cmd/ && env CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o ../dist/$(NAME)-linux-arm64
 
 	@echo
 	@echo Build output is located in ./dist/.
@@ -59,7 +59,7 @@ ifeq ($(COMMIT_HASH),$(TAG))
 	@docker build -f dockerfile --build-arg NAME=$(NAME)-linux-amd64 -t $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-dev:$(COMMIT_HASH) dist
 
 	@echo Building container $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-arm-dev:$(COMMIT_HASH)
-	@docker build -f dockerfile --build-arg NAME=$(NAME)-linux-arm -t $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-arm-dev:$(COMMIT_HASH) dist
+	@docker build --platform linux/arm64 -f dockerfile --build-arg NAME=$(NAME)-linux-arm64 -t $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-arm-dev:$(COMMIT_HASH) dist
 else ifneq ($(shell echo $(TAG) | egrep $(PRD_TAG_REGEX)),)
 	@echo Building prod container with tag $(TAG)
 
@@ -67,7 +67,7 @@ else ifneq ($(shell echo $(TAG) | egrep $(PRD_TAG_REGEX)),)
 	@docker build -f dockerfile --build-arg NAME=$(NAME)-linux-amd64 -t $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME):$(TAG) dist
 
 	@echo Building container $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-arm:$(TAG)
-	@docker build -f dockerfile --build-arg NAME=$(NAME)-linux-arm -t $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-arm:$(TAG) dist
+	@docker build --platform linux/arm64 -f dockerfile --build-arg NAME=$(NAME)-linux-arm64 -t $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-arm:$(TAG) dist
 else ifneq ($(shell echo $(TAG) | egrep $(DEV_TAG_REGEX)),)
 	@echo Building dev container with tag $(TAG)
 
@@ -75,7 +75,7 @@ else ifneq ($(shell echo $(TAG) | egrep $(DEV_TAG_REGEX)),)
 	@docker build -f dockerfile --build-arg NAME=$(NAME)-linux-amd64 -t $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-dev:$(TAG) dist
 
 	@echo Building container $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-arm-dev:$(TAG)
-	@docker build -f dockerfile --build-arg NAME=$(NAME)-linux-arm -t $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-arm-dev:$(TAG) dist
+	@docker build --platform linux/arm64 -f dockerfile --build-arg NAME=$(NAME)-linux-arm64 -t $(DOCKER_URL)/$(OWNER)/$(REPO)/$(NAME)-arm-dev:$(TAG) dist
 
 endif
 
